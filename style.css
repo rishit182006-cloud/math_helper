@@ -13,12 +13,16 @@
     --op-color: #f59e0b;
     --action-red: #ef4444;
     --action-blue: #3b82f6;
-    
+
     --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
     --radius-lg: 24px;
     --radius-sm: 12px;
+
+    /* New Vars */
+    --bg-primary: #0f172a;
+    --bg-secondary: rgba(30, 41, 59, 0.5);
 }
- 
+
 
 [data-theme="light"] {
     /* Color Palette - Light Mode */
@@ -35,7 +39,7 @@
     --op-color: #f97316;
     --action-red: #ef4444;
     --action-blue: #0ea5e9;
-    
+
     --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
 }
 
@@ -49,10 +53,10 @@
 
 body {
     background-color: var(--bg-color);
-    background-image: 
-        radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
-        radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
-        radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+    background-image:
+        radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+        radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%),
+        radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -61,10 +65,10 @@ body {
 }
 
 [data-theme="light"] body {
-    background-image: 
-        radial-gradient(at 0% 0%, hsla(192,90%,90%,1) 0, transparent 50%), 
-        radial-gradient(at 50% 0%, hsla(260,80%,95%,1) 0, transparent 50%), 
-        radial-gradient(at 100% 0%, hsla(320,60%,92%,1) 0, transparent 50%);
+    background-image:
+        radial-gradient(at 0% 0%, hsla(192, 90%, 90%, 1) 0, transparent 50%),
+        radial-gradient(at 50% 0%, hsla(260, 80%, 95%, 1) 0, transparent 50%),
+        radial-gradient(at 100% 0%, hsla(320, 60%, 92%, 1) 0, transparent 50%);
 }
 
 /* Navbar */
@@ -73,7 +77,8 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 5%;
-    background: rgba(255, 255, 255, 0.05); /* Transparent */
+    background: rgba(255, 255, 255, 0.05);
+    /* Transparent */
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--glass-border);
@@ -162,19 +167,26 @@ body {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Display */
 .display {
     background: rgba(0, 0, 0, 0.2);
     border-radius: var(--radius-sm);
-    padding: 1rem; 
+    padding: 1rem;
     flex-direction: column;
     justify-content: flex-end;
     min-height: 100px;
-    box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
 }
 
 [data-theme="light"] .display {
@@ -278,24 +290,188 @@ body {
     .keypad {
         gap: 0.5rem;
     }
+
     .key {
         padding: 0.8rem 0;
         font-size: 1rem;
     }
+
     .display {
         min-height: 80px;
     }
+
     .output {
         font-size: 2rem;
     }
+
     .navbar {
         padding: 1rem;
     }
+
     .logo {
         font-size: 1.2rem;
     }
+
     .nav-btn {
         padding: 0.5rem 1rem;
         font-size: 0.9rem;
+    }
+}
+
+/* Graph Page Styles */
+.graph-layout {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 2rem;
+    height: calc(100vh - 120px);
+    /* Adjust based on navbar height */
+    padding-bottom: 2rem;
+}
+
+.sidebar {
+    background-color: var(--bg-secondary);
+    border-radius: 20px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    overflow-y: auto;
+    border: 1px solid var(--glass-border);
+}
+
+.equation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    flex-grow: 1;
+}
+
+.equation-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.8rem;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+}
+
+.equation-label {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.equation-input {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    width: 100%;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1rem;
+    outline: none;
+}
+
+.remove-btn {
+    background: transparent;
+    border: none;
+    color: var(--action-red);
+    cursor: pointer;
+    padding: 5px;
+    opacity: 0.7;
+    transition: 0.2s;
+}
+
+.remove-btn:hover {
+    opacity: 1;
+}
+
+.add-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    color: var(--text-secondary);
+    padding: 1rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.add-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.plot-btn {
+    background: var(--accent-color);
+    color: white;
+    border: none;
+    padding: 1rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-top: auto;
+}
+
+.plot-btn:hover {
+    opacity: 0.9;
+    transform: translateY(-2px);
+}
+
+.graph-area {
+    background-color: var(--bg-secondary);
+    border-radius: 20px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border: 1px solid var(--glass-border);
+    overflow: hidden;
+}
+
+.graph-area img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+}
+
+.empty-state {
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* Nav Link */
+.nav-link {
+    color: var(--text-primary);
+    text-decoration: none;
+    margin-right: 20px;
+    font-weight: 600;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.nav-link:hover {
+    color: var(--accent-color);
+}
+
+@media (max-width: 800px) {
+    .graph-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+
+    .sidebar {
+        max-height: 400px;
+    }
+
+    .graph-area {
+        height: 400px;
     }
 }

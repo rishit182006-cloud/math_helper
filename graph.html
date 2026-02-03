@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph | Math Helper</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fa-solid fa-chart-line"></i> Math Helper <span
+                style="font-size: 0.8em; opacity: 0.7; margin-left: 10px; font-weight: 400;">| Graphing</span>
+        </div>
+        <div class="nav-controls">
+            <a href="index.html" class="nav-link">
+                <i class="fa-solid fa-calculator"></i> Calculator
+            </a>
+            <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                <i class="fa-solid fa-sun"></i>
+            </button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="graph-layout">
+            <div class="sidebar">
+                <h2 style="margin-bottom: 1rem; font-size: 1.2rem;">Equations</h2>
+                <div class="equation-list" id="equation-list">
+                    <div class="equation-item">
+                        <span class="equation-label">y =</span>
+                        <input type="text" class="equation-input" placeholder="e.g. sin(x)" value="sin(x)">
+                        <button class="remove-btn" onclick="removeEquation(this)"><i
+                                class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+
+                <button class="add-btn" onclick="addEquation()">
+                    <i class="fa-solid fa-plus"></i> Add Equation
+                </button>
+
+                <button class="plot-btn" onclick="plotGraph()">
+                    <i class="fa-solid fa-chart-area"></i> Plot Graph
+                </button>
+            </div>
+
+            <div class="graph-area" id="graph-area">
+                <div class="empty-state" id="empty-state">
+                    <i class="fa-solid fa-chart-simple" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                    <p>Enter equations on the left and click "Plot Graph"</p>
+                </div>
+                <div id="plotly-graph" style="width: 100%; height: 100%; display: none;"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Shared theme logic
+        const themeToggle = document.getElementById('theme-toggle');
+        const htmlElement = document.documentElement;
+
+        // Initialize Theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        htmlElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+
+            // Replot to update theme if graph exists
+            if (document.getElementById('plotly-graph').style.display !== 'none') {
+                plotGraph();
+            }
+        });
+
+        function updateThemeIcon(theme) {
+            const icon = themeToggle.querySelector('i');
+            if (theme === 'dark') {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+
+        // Graphing Logic
+        function addEquation() {
+            const list = document.getElementById('equation-list');
+            const div = document.createElement('div');
+            div.className = 'equation-item';
+            div.innerHTML = `
+                <span class="equation-label">y =</span>
+                <input type="text" class="equation-input" placeholder="Enter equation...">
+                <button class="remove-btn" onclick="removeEquation(this)"><i class="fa-solid fa-xmark"></i></button>
+            `;
+            list.appendChild(div);
+            // Focus the new input
+            div.querySelector('input').focus();
+        }
+
+        function removeEquation(btn) {
+            const list = document.getElementById('equation-list');
+            if (list.children.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                // Clear the last one instead of removing
+                btn.parentElement.querySelector('input').value = '';
+            }
+        }
+
+        let myPlot = document.getElementById('plotly-graph');
+        let currentEquations = [];
+        let calculatedRange = { min: -20, max: 20 };
+        const BUFFER_SIZE = 50; // Amount to extend when hitting edge
+
+        function evaluateEquation(eq, x) {
+            try {
+                const scope = {
+                    x: x,
+                    sin: Math.sin,
+                    cos: Math.cos,
+                    tan: Math.tan,
+                    log: Math.log10,
+                    ln: Math.log,
+                    sqrt: Math.sqrt,
+                    abs: Math.abs,
+                    pow: Math.pow,
+                    pi: Math.PI,
+                    e: Math.E,
+                    exp: Math.exp
+                };
+
+                let jsEq = eq
+                    .replace(/\^/g, '**')
+                    .replace(/(\d+)\(/g, '$1*(')
+                    .replace(/(\))(\d+)/g, '$1*$2')
+                    .replace(/(?<![a-zA-Z])x(?![a-zA-Z])/g, '(x)');
+
+                const keys = Object.keys(scope);
+                const values = Object.values(scope);
+
+                const func = new Function(...keys, `return ${jsEq};`);
+                return func(...values);
+            } catch (e) {
+                return NaN;
+            }
+        }
+
+        function getDataForRange(min, max, equations) {
+            const step = 0.05; // Higher resolution
+            const xValues = [];
+            for (let i = min; i <= max; i += step) {
+                xValues.push(i);
+            }
+
+            const data = [];
+            const isDark = htmlElement.getAttribute('data-theme') === 'dark';
+
+            equations.forEach(eq => {
+                const yValues = xValues.map(x => evaluateEquation(eq, x));
+
+                const cleanX = [];
+                const cleanY = [];
+                for (let i = 0; i < yValues.length; i++) {
+                    if (!isNaN(yValues[i]) && isFinite(yValues[i]) && Math.abs(yValues[i]) < 1e6) {
+                        cleanX.push(xValues[i]);
+                        cleanY.push(yValues[i]);
+                    }
+                }
+
+                data.push({
+                    x: cleanX,
+                    y: cleanY,
+                    mode: 'lines',
+                    name: `y = ${eq}`,
+                    line: { width: 3 }
+                });
+            });
+            return data;
+        }
+
+        function plotGraph() {
+            const inputs = document.querySelectorAll('.equation-input');
+            const equations = Array.from(inputs).map(input => input.value).filter(val => val.trim() !== '');
+
+            if (equations.length === 0) {
+                alert("Please enter at least one equation");
+                return;
+            }
+
+            // Reset range on new plot
+            calculatedRange = { min: -20, max: 20 };
+            currentEquations = equations;
+
+            const emptyState = document.getElementById('empty-state');
+            emptyState.style.display = 'none';
+            myPlot.style.display = 'block';
+
+            const data = getDataForRange(calculatedRange.min, calculatedRange.max, currentEquations);
+            const isDark = htmlElement.getAttribute('data-theme') === 'dark';
+
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: {
+                    color: isDark ? '#f8fafc' : '#1e293b',
+                    family: 'Outfit, sans-serif'
+                },
+                xaxis: {
+                    gridcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+                    zerolinecolor: isDark ? '#94a3b8' : '#64748b',
+                    // Let Plotly handle the view range, but data exists for calculatedRange
+                },
+                yaxis: {
+                    gridcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+                    zerolinecolor: isDark ? '#94a3b8' : '#64748b'
+                },
+                margin: { t: 40, r: 20, b: 40, l: 40 },
+                showlegend: true,
+                legend: { x: 0, y: 1 }
+            };
+
+            const config = {
+                responsive: true,
+                displayModeBar: true,
+                scrollZoom: true,
+                displaylogo: false,
+                modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+                toImageButtonOptions: { format: 'png', filename: 'math_helper_graph', height: 500, width: 700, scale: 2 }
+            };
+
+            Plotly.newPlot(myPlot, data, layout, config).then(attachListeners);
+        }
+
+        function attachListeners() {
+            myPlot.on('plotly_relayout', function (eventdata) {
+                // Check if x-axis range changed
+                if (eventdata['xaxis.range[0]'] || eventdata['xaxis.range[1]']) {
+                    const newMin = eventdata['xaxis.range[0]'];
+                    const newMax = eventdata['xaxis.range[1]'];
+
+                    let needsUpdate = false;
+
+                    // Expand left?
+                    if (newMin < calculatedRange.min + 10) {
+                        calculatedRange.min = newMin - BUFFER_SIZE;
+                        needsUpdate = true;
+                    }
+                    // Expand right?
+                    if (newMax > calculatedRange.max - 10) {
+                        calculatedRange.max = newMax + BUFFER_SIZE;
+                        needsUpdate = true;
+                    }
+
+                    if (needsUpdate) {
+                        const newData = getDataForRange(calculatedRange.min, calculatedRange.max, currentEquations);
+
+                        // Use react to update data but keep layout (zoom state)
+                        // Make sure to preserve current layout range so we don't snap back? 
+                        // Plotly.react respects the user's current zoom if we don't overwrite xaxis.range in layout
+
+                        const currentLayout = myPlot.layout;
+                        Plotly.react(myPlot, newData, currentLayout);
+                    }
+                }
+            });
+        }
+
+        // Initial plot if default values present
+        // plotGraph(); 
+    </script>
+</body>
+
+</html>
